@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../services/auth_service.dart';
 import '../../services/socket_service.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
 import '../auth/login_screen.dart';
-import '../auth/server_config_dialog.dart';
 import '../notifications_screen.dart';
 
 /// Halaman Profil Pelanggan & Pengaturan
@@ -192,7 +191,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            user?.role.toUpperCase() ?? 'USER',
+                            user?.role == 'admin' ? 'ADMIN' : 'PELANGGAN',
                             style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.forestGreen),
                           ),
                         ),
@@ -267,7 +266,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Opsi Tambahan (IP Server & Logout)
+            // Opsi Tambahan (Logout)
             Container(
               decoration: BoxDecoration(
                 color: AppColors.white,
@@ -275,14 +274,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               child: Column(
                 children: [
-                  ListTile(
-                    leading: const Icon(Icons.settings_ethernet, color: AppColors.forestGreen),
-                    title: const Text('Setup Alamat IP Server'),
-                    subtitle: const Text('Atur IP PC untuk koneksi HP fisik', style: TextStyle(fontSize: 12)),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => ServerConfigDialog.show(context),
-                  ),
-                  const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.logout, color: AppColors.error),
                     title: const Text('Keluar Akun', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w600)),

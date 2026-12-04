@@ -46,3 +46,26 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Rahasia
+*ALUR_APLIKASI.txt
+
+# Local Android configuration
+/android/local.properties
+/android/.gradle/
+/android/.kotlin/
+/android/*.iml
+/android/hs_err_pid*.log
+
+# Android signing files
+/android/key.properties
+*.jks
+*.keystore
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/

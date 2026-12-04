@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../models/order_model.dart';
 import '../../services/api_service.dart';
 import '../../utils/app_colors.dart';
@@ -63,24 +64,37 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
 
   Future<void> _updateStatus(int orderId, String newStatus) async {
     try {
-      await ApiService.patch('/api/orders/$orderId/status', {'status': newStatus});
+      await ApiService.patch('/api/orders/$orderId/status', {
+        'status': newStatus,
+      });
       _fetchOrders();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal perbarui status: $e'), backgroundColor: AppColors.error),
+        SnackBar(
+          content: Text('Gagal perbarui status: $e'),
+          backgroundColor: AppColors.error,
+        ),
       );
     }
   }
 
-  Future<void> _updatePaymentStatus(int orderId, String newPaymentStatus) async {
+  Future<void> _updatePaymentStatus(
+    int orderId,
+    String newPaymentStatus,
+  ) async {
     try {
-      await ApiService.patch('/api/payments/$orderId/status', {'payment_status': newPaymentStatus});
+      await ApiService.patch('/api/payments/$orderId/status', {
+        'payment_status': newPaymentStatus,
+      });
       _fetchOrders();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal verifikasi pembayaran: $e'), backgroundColor: AppColors.error),
+        SnackBar(
+          content: Text('Gagal verifikasi pembayaran: $e'),
+          backgroundColor: AppColors.error,
+        ),
       );
     }
   }
@@ -115,10 +129,15 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
           'Pesanan ${order.orderCode} akan ditandai ${status == 'paid' ? 'lunas' : 'gagal'}.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogCtx, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, false),
+            child: const Text('Batal'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: status == 'paid' ? AppColors.success : AppColors.error,
+              backgroundColor: status == 'paid'
+                  ? AppColors.success
+                  : AppColors.error,
               foregroundColor: AppColors.white,
             ),
             onPressed: () => Navigator.pop(dialogCtx, true),
@@ -166,9 +185,15 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                     children: [
                       Text(
                         'Pesanan ${order.orderCode}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
-                      IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
                     ],
                   ),
                   const Divider(),
@@ -178,13 +203,25 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                   const SizedBox(height: 4),
                   Text('Alamat Antar: ${order.deliveryAddress}'),
                   if (order.notes != null && order.notes!.isNotEmpty)
-                    Text('Catatan: ${order.notes}', style: const TextStyle(color: AppColors.textMuted)),
+                    Text(
+                      'Catatan: ${order.notes}',
+                      style: const TextStyle(color: AppColors.textMuted),
+                    ),
                   const SizedBox(height: 12),
 
-                  const Text('Item Pesanan:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const Text(
+                    'Item Pesanan:',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
                   const SizedBox(height: 6),
                   if (order.items.isEmpty)
-                    const Text('Item tidak tersedia.', style: TextStyle(fontSize: 12, color: AppColors.textMuted))
+                    const Text(
+                      'Item tidak tersedia.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
+                    )
                   else
                     ...order.items.map(
                       (it) => Padding(
@@ -192,10 +229,16 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('${it.productName} x${it.quantity}', style: const TextStyle(fontSize: 12)),
+                            Text(
+                              '${it.productName} x${it.quantity}',
+                              style: const TextStyle(fontSize: 12),
+                            ),
                             Text(
                               Formatters.formatRupiah(it.subtotalAmount),
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ],
                         ),
@@ -203,48 +246,87 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                     ),
                   const SizedBox(height: 12),
 
-                  const Text('Ubah Status Pesanan:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const Text(
+                    'Ubah Status Pesanan:',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
                     children: [
                       _statusButton(
-                        ctx, order.id, 'pending', 'Tertunda', order.status == 'pending',
+                        ctx,
+                        order.id,
+                        'pending',
+                        'Tertunda',
+                        order.status == 'pending',
                         isAllowed: _statusAllowed(order.status, 'pending'),
                       ),
                       _statusButton(
-                        ctx, order.id, 'processing', 'Diproses', order.status == 'processing',
+                        ctx,
+                        order.id,
+                        'processing',
+                        'Diproses',
+                        order.status == 'processing',
                         isAllowed: _statusAllowed(order.status, 'processing'),
                       ),
                       _statusButton(
-                        ctx, order.id, 'ready_to_deliver', 'Siap', order.status == 'ready_to_deliver',
-                        isAllowed: _statusAllowed(order.status, 'ready_to_deliver'),
+                        ctx,
+                        order.id,
+                        'ready_to_deliver',
+                        'Siap',
+                        order.status == 'ready_to_deliver',
+                        isAllowed: _statusAllowed(
+                          order.status,
+                          'ready_to_deliver',
+                        ),
                       ),
                       _statusButton(
-                        ctx, order.id, 'delivering', 'Dikirim', order.status == 'delivering',
+                        ctx,
+                        order.id,
+                        'delivering',
+                        'Dikirim',
+                        order.status == 'delivering',
                         isAllowed: _statusAllowed(order.status, 'delivering'),
                       ),
                       _statusButton(
-                        ctx, order.id, 'completed', 'Selesai', order.status == 'completed',
+                        ctx,
+                        order.id,
+                        'completed',
+                        'Selesai',
+                        order.status == 'completed',
                         isAllowed: _statusAllowed(order.status, 'completed'),
                       ),
                       _statusButton(
-                        ctx, order.id, 'cancelled', 'Batalkan', order.status == 'cancelled',
-                        isAllowed: _statusAllowed(order.status, 'cancelled'), isDanger: true,
+                        ctx,
+                        order.id,
+                        'cancelled',
+                        'Batalkan',
+                        order.status == 'cancelled',
+                        isAllowed: _statusAllowed(order.status, 'cancelled'),
+                        isDanger: true,
                       ),
                     ],
                   ),
                   const SizedBox(height: 16),
 
                   // Bagian Bukti & Status Pembayaran
-                  const Text('Verifikasi Pembayaran:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const Text(
+                    'Verifikasi Pembayaran:',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
                   const SizedBox(height: 4),
-                  Text('Metode: ${order.paymentMethodDisplay} • Status: ${order.paymentStatusDisplay}'),
+                  Text(
+                    'Metode: ${order.paymentMethodDisplay} • Status: ${order.paymentStatusDisplay}',
+                  ),
                   const SizedBox(height: 8),
 
                   if (order.proofUrl != null && order.proofUrl!.isNotEmpty) ...[
-                    const Text('Bukti Transfer yang Diunggah Pelanggan:', style: TextStyle(fontSize: 12)),
+                    const Text(
+                      'Bukti Transfer yang Diunggah Pelanggan:',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     const SizedBox(height: 6),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
@@ -253,7 +335,8 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                         height: 200,
                         width: double.infinity,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Text('Gagal memuat gambar bukti transfer.'),
+                        errorBuilder: (_, __, ___) =>
+                            const Text('Gagal memuat gambar bukti transfer.'),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -263,16 +346,22 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(foregroundColor: AppColors.success),
-                          onPressed: () => _confirmPaymentStatus(ctx, order, 'paid'),
-                          child: const Text('Tandai Lunas (Paid)'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.success,
+                          ),
+                          onPressed: () =>
+                              _confirmPaymentStatus(ctx, order, 'paid'),
+                          child: const Text('Tandai Lunas'),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
-                          onPressed: () => _confirmPaymentStatus(ctx, order, 'failed'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.error,
+                          ),
+                          onPressed: () =>
+                              _confirmPaymentStatus(ctx, order, 'failed'),
                           child: const Text('Tolak / Gagal'),
                         ),
                       ),
@@ -307,7 +396,9 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
       labelStyle: TextStyle(
         color: !aktif && !isSelected
             ? AppColors.textMuted
-            : (isSelected ? Colors.white : (isDanger ? AppColors.error : AppColors.charcoal)),
+            : (isSelected
+                  ? Colors.white
+                  : (isDanger ? AppColors.error : AppColors.charcoal)),
         fontSize: 11,
       ),
       onSelected: aktif
@@ -323,14 +414,20 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
   Widget build(BuildContext context) {
     final filteredOrders = _selectedStatusFilter == 'all'
         ? _orders
-        : _orders.where((o) => o.status.toLowerCase() == _selectedStatusFilter).toList();
+        : _orders
+              .where((o) => o.status.toLowerCase() == _selectedStatusFilter)
+              .toList();
 
     return Scaffold(
       backgroundColor: AppColors.warmCream,
       appBar: AppBar(
         title: const Text(
           'Kelola Pesanan Masuk',
-          style: TextStyle(color: AppColors.charcoal, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: AppColors.charcoal,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
         backgroundColor: AppColors.white,
         elevation: 0,
@@ -359,36 +456,52 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
 
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: AppColors.forestGreen))
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.forestGreen,
+                    ),
+                  )
                 : _errorMessage != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24.0),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.wifi_off, size: 48, color: AppColors.error),
-                              const SizedBox(height: 12),
-                              Text(_errorMessage!, textAlign: TextAlign.center),
-                              const SizedBox(height: 16),
-                              ElevatedButton(
-                                style: ElevatedButton.styleFrom(backgroundColor: AppColors.forestGreen),
-                                onPressed: _fetchOrders,
-                                child: const Text('Coba Lagi', style: TextStyle(color: Colors.white)),
-                              ),
-                            ],
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.wifi_off,
+                            size: 48,
+                            color: AppColors.error,
                           ),
-                        ),
-                      )
-                    : RefreshIndicator(
+                          const SizedBox(height: 12),
+                          Text(_errorMessage!, textAlign: TextAlign.center),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.forestGreen,
+                            ),
+                            onPressed: _fetchOrders,
+                            child: const Text(
+                              'Coba Lagi',
+                              style: TextStyle(color: Colors.white),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : RefreshIndicator(
                     onRefresh: _fetchOrders,
                     color: AppColors.forestGreen,
                     child: filteredOrders.isEmpty
-                        ? const Center(child: Text('Tidak ada pesanan dalam status ini.'))
+                        ? const Center(
+                            child: Text('Tidak ada pesanan dalam status ini.'),
+                          )
                         : ListView.separated(
                             padding: const EdgeInsets.all(16),
                             itemCount: filteredOrders.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 12),
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 12),
                             itemBuilder: (context, index) {
                               final order = filteredOrders[index];
                               return InkWell(
@@ -402,42 +515,71 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                                     borderRadius: BorderRadius.circular(14),
                                   ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
                                         children: [
                                           Text(
                                             order.orderCode,
-                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 14,
+                                            ),
                                           ),
                                           Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
                                             decoration: BoxDecoration(
                                               color: AppColors.sageGreen,
-                                              borderRadius: BorderRadius.circular(6),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
                                             ),
                                             child: Text(
                                               order.statusDisplay,
-                                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.forestGreen),
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.bold,
+                                                color: AppColors.forestGreen,
+                                              ),
                                             ),
                                           ),
                                         ],
                                       ),
                                       const SizedBox(height: 6),
-                                      Text('Pemesan: ${order.userName ?? "Pelanggan"} • ${order.userPhone ?? ""}'),
-                                      Text('Metode: ${order.paymentMethodDisplay} • Status: ${order.paymentStatusDisplay}'),
+                                      Text(
+                                        'Pemesan: ${order.userName ?? "Pelanggan"} • ${order.userPhone ?? ""}',
+                                      ),
+                                      Text(
+                                        'Metode: ${order.paymentMethodDisplay} • Status: ${order.paymentStatusDisplay}',
+                                      ),
                                       const SizedBox(height: 6),
                                       Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
                                         children: [
                                           Text(
-                                            Formatters.formatDateTime(order.createdAt),
-                                            style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                                            Formatters.formatOrderDateTime(
+                                              order.createdAt,
+                                            ),
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: AppColors.textMuted,
+                                            ),
                                           ),
                                           Text(
-                                            Formatters.formatRupiah(order.totalAmount),
-                                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.forestGreen),
+                                            Formatters.formatRupiah(
+                                              order.totalAmount,
+                                            ),
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.bold,
+                                              color: AppColors.forestGreen,
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -459,7 +601,13 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
     return Padding(
       padding: const EdgeInsets.only(right: 6.0),
       child: ChoiceChip(
-        label: Text(label, style: TextStyle(fontSize: 11, color: isSelected ? Colors.white : AppColors.charcoal)),
+        label: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            color: isSelected ? Colors.white : AppColors.charcoal,
+          ),
+        ),
         selected: isSelected,
         selectedColor: AppColors.forestGreen,
         backgroundColor: AppColors.warmCream,

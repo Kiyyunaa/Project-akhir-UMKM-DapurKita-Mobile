@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../models/expense_model.dart';
 import '../../services/api_service.dart';
 import '../../utils/app_colors.dart';
@@ -50,17 +51,25 @@ class _AdminExpenseScreenState extends State<AdminExpenseScreen> {
 
   void _showExpenseDialog({ExpenseModel? expense}) {
     final titleController = TextEditingController(text: expense?.title ?? '');
-    final amountController = TextEditingController(text: expense != null ? expense.amount.toInt().toString() : '');
-    final descController = TextEditingController(text: expense?.description ?? '');
+    final amountController = TextEditingController(
+      text: expense != null ? expense.amount.toInt().toString() : '',
+    );
+    final descController = TextEditingController(
+      text: expense?.description ?? '',
+    );
     String selectedCategory = expense?.category ?? 'raw_material';
-    String expenseDate = expense?.expenseDate ?? DateTime.now().toIso8601String().split('T').first;
+    String expenseDate =
+        expense?.expenseDate ??
+        DateTime.now().toIso8601String().split('T').first;
     bool isSaving = false;
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: Text(
             expense == null ? 'Catat Pengeluaran Baru' : 'Ubah Pengeluaran',
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
@@ -83,25 +92,47 @@ class _AdminExpenseScreenState extends State<AdminExpenseScreen> {
                   keyboardType: TextInputType.number,
                 ),
                 const SizedBox(height: 12),
-                const Text('Kategori Pengeluaran', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                const Text(
+                  'Kategori Pengeluaran',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(height: 4),
                 DropdownButtonFormField<String>(
                   value: selectedCategory,
                   decoration: InputDecoration(
                     filled: true,
                     fillColor: AppColors.white,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                   items: const [
-                    DropdownMenuItem(value: 'raw_material', child: Text('Peralatan / Bahan')),
-                    DropdownMenuItem(value: 'packaging', child: Text('Kemasan / Plastik')),
-                    DropdownMenuItem(value: 'fuel', child: Text('Bensin / BBM')),
-                    DropdownMenuItem(value: 'utility', child: Text('Utilitas (Listrik/Air)')),
+                    DropdownMenuItem(
+                      value: 'raw_material',
+                      child: Text('Peralatan / Bahan'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'packaging',
+                      child: Text('Kemasan / Plastik'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'fuel',
+                      child: Text('Bensin / BBM'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'utility',
+                      child: Text('Utilitas (Listrik/Air)'),
+                    ),
                     DropdownMenuItem(value: 'other', child: Text('Lainnya')),
                   ],
                   onChanged: (val) {
-                    if (val != null) setDialogState(() => selectedCategory = val);
+                    if (val != null) {
+                      setDialogState(() => selectedCategory = val);
+                    }
                   },
                 ),
                 const SizedBox(height: 12),
@@ -114,9 +145,15 @@ class _AdminExpenseScreenState extends State<AdminExpenseScreen> {
                 const SizedBox(height: 12),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Tanggal Pengeluaran', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  title: const Text(
+                    'Tanggal Pengeluaran',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
                   subtitle: Text(expenseDate.split('T').first),
-                  trailing: const Icon(Icons.calendar_today_outlined, color: AppColors.forestGreen),
+                  trailing: const Icon(
+                    Icons.calendar_today_outlined,
+                    color: AppColors.forestGreen,
+                  ),
                   onTap: () async {
                     final sekarang = DateTime.now();
                     final pilihan = await showDatePicker(
@@ -127,7 +164,10 @@ class _AdminExpenseScreenState extends State<AdminExpenseScreen> {
                     );
                     if (pilihan != null) {
                       setDialogState(() {
-                        expenseDate = pilihan.toIso8601String().split('T').first;
+                        expenseDate = pilihan
+                            .toIso8601String()
+                            .split('T')
+                            .first;
                       });
                     }
                   },
@@ -149,11 +189,15 @@ class _AdminExpenseScreenState extends State<AdminExpenseScreen> {
                   ? null
                   : () async {
                       final judul = titleController.text.trim();
-                      final nominal = double.tryParse(amountController.text.trim());
+                      final nominal = double.tryParse(
+                        amountController.text.trim(),
+                      );
                       if (judul.length < 2) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Judul pengeluaran minimal 2 karakter.'),
+                            content: Text(
+                              'Judul pengeluaran minimal 2 karakter.',
+                            ),
                             backgroundColor: AppColors.error,
                           ),
                         );
@@ -162,7 +206,9 @@ class _AdminExpenseScreenState extends State<AdminExpenseScreen> {
                       if (nominal == null || nominal <= 0) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Nominal harus berupa angka lebih dari 0.'),
+                            content: Text(
+                              'Nominal harus berupa angka lebih dari 0.',
+                            ),
                             backgroundColor: AppColors.error,
                           ),
                         );
@@ -182,8 +228,14 @@ class _AdminExpenseScreenState extends State<AdminExpenseScreen> {
                         if (expense == null) {
                           await ApiService.post('/api/expenses', payload);
                         } else {
-                          await ApiService.put('/api/expenses/${expense.id}', payload);
+                          await ApiService.put(
+                            '/api/expenses/${expense.id}',
+                            payload,
+                          );
                         }
+                        // Beri tahu dashboard supaya total pengeluaran/laba
+                        // langsung berubah tanpa perlu refresh manual.
+                        ApiService.notifyRealtime('expense_updated');
                         if (ctx.mounted) Navigator.pop(ctx);
                         _fetchExpenses();
                       } catch (e) {
@@ -191,13 +243,20 @@ class _AdminExpenseScreenState extends State<AdminExpenseScreen> {
                         setDialogState(() => isSaving = false);
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Gagal: $e'), backgroundColor: AppColors.error),
+                            SnackBar(
+                              content: Text('Gagal: $e'),
+                              backgroundColor: AppColors.error,
+                            ),
                           );
                         }
                       }
                     },
               child: isSaving
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Text('Simpan'),
             ),
           ],
@@ -213,7 +272,10 @@ class _AdminExpenseScreenState extends State<AdminExpenseScreen> {
         title: const Text('Hapus Pengeluaran?'),
         content: Text('Hapus pengeluaran "${expense.title}"?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
@@ -226,12 +288,15 @@ class _AdminExpenseScreenState extends State<AdminExpenseScreen> {
     if (confirm == true) {
       try {
         await ApiService.delete('/api/expenses/${expense.id}');
+        ApiService.notifyRealtime('expense_updated');
         _fetchExpenses();
       } catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Gagal menghapus pengeluaran: ${e.toString().replaceAll('Exception: ', '')}'),
+            content: Text(
+              'Gagal menghapus pengeluaran: ${e.toString().replaceAll('Exception: ', '')}',
+            ),
             backgroundColor: AppColors.error,
           ),
         );
@@ -246,35 +311,50 @@ class _AdminExpenseScreenState extends State<AdminExpenseScreen> {
       appBar: AppBar(
         title: const Text(
           'Biaya Operasional',
-          style: TextStyle(color: AppColors.charcoal, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: AppColors.charcoal,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
         backgroundColor: AppColors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppColors.charcoal),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.forestGreen))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.forestGreen),
+            )
           : _errorMessage != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.wifi_off, size: 48, color: AppColors.error),
-                        const SizedBox(height: 12),
-                        Text(_errorMessage!, textAlign: TextAlign.center),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.forestGreen),
-                          onPressed: _fetchExpenses,
-                          child: const Text('Coba Lagi', style: TextStyle(color: Colors.white)),
-                        ),
-                      ],
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.wifi_off,
+                      size: 48,
+                      color: AppColors.error,
                     ),
-                  ),
-                )
-              : RefreshIndicator(
+                    const SizedBox(height: 12),
+                    Text(_errorMessage!, textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.forestGreen,
+                      ),
+                      onPressed: _fetchExpenses,
+                      child: const Text(
+                        'Coba Lagi',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : RefreshIndicator(
               onRefresh: _fetchExpenses,
               color: AppColors.forestGreen,
               child: _expenses.isEmpty
@@ -296,10 +376,16 @@ class _AdminExpenseScreenState extends State<AdminExpenseScreen> {
                               Container(
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: AppColors.mutedOrange.withOpacity(0.15),
+                                  color: AppColors.mutedOrange.withOpacity(
+                                    0.15,
+                                  ),
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(Icons.money_off, color: AppColors.mutedOrange, size: 20),
+                                child: const Icon(
+                                  Icons.money_off,
+                                  color: AppColors.mutedOrange,
+                                  size: 20,
+                                ),
                               ),
                               const SizedBox(width: 14),
                               Expanded(
@@ -308,12 +394,18 @@ class _AdminExpenseScreenState extends State<AdminExpenseScreen> {
                                   children: [
                                     Text(
                                       exp.title,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                      ),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       '${exp.categoryDisplay} • ${Formatters.formatDate(exp.expenseDate)}',
-                                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textMuted,
+                                      ),
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
@@ -328,11 +420,20 @@ class _AdminExpenseScreenState extends State<AdminExpenseScreen> {
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.edit_outlined, color: AppColors.forestGreen, size: 20),
-                                onPressed: () => _showExpenseDialog(expense: exp),
+                                icon: const Icon(
+                                  Icons.edit_outlined,
+                                  color: AppColors.forestGreen,
+                                  size: 20,
+                                ),
+                                onPressed: () =>
+                                    _showExpenseDialog(expense: exp),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 20),
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  color: AppColors.error,
+                                  size: 20,
+                                ),
                                 onPressed: () => _deleteExpense(exp),
                               ),
                             ],
@@ -344,7 +445,10 @@ class _AdminExpenseScreenState extends State<AdminExpenseScreen> {
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.forestGreen,
         icon: const Icon(Icons.add, color: AppColors.white),
-        label: const Text('Catat Biaya', style: TextStyle(color: AppColors.white)),
+        label: const Text(
+          'Catat Biaya',
+          style: TextStyle(color: AppColors.white),
+        ),
         onPressed: () => _showExpenseDialog(),
       ),
     );

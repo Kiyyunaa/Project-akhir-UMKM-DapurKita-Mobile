@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'screens/admin/dashboard_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/user/home_screen.dart';
@@ -14,6 +16,10 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Format tanggal Indonesia (nama hari & bulan) butuh data locale dimuat
+  // lebih dulu. Tanpa ini DateFormat melempar LocaleDataException.
+  await initializeDateFormatting('id_ID', null);
+
   // Token expired / tidak valid -> hapus sesi dan kembali ke login.
   ApiService.onUnauthorized = () async {
     SocketService.disconnect();
@@ -24,8 +30,10 @@ void main() async {
     );
   };
 
-  // Inisialisasi membaca sesi autentikasi pengguna
+  // Inisialisasi sesi, lalu segarkan profil sebelum menentukan UI & room socket.
   await AuthService().initialize();
+  await AuthService().fetchProfile();
+  AuthService.onProfileChanged = () => SocketService.connect();
   await SocketService.connect();
 
   runApp(const DapurKitaApp());

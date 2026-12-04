@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Dapur Kita</string>
+	<string>DapurKita</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>dapur_kita</string>
+	<string>DapurKita</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -26,17 +26,6 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<!-- Izin ini wajib agar image_picker tidak crash saat pakai kamera/galeri di iOS -->
-	<key>NSCameraUsageDescription</key>
-	<string>DapurKita membutuhkan kamera untuk mengambil foto produk dan bukti pembayaran.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>DapurKita membutuhkan akses galeri untuk memilih foto produk dan bukti pembayaran.</string>
-	<!-- Backend pengembangan diakses lewat IP lokal (http://192.168.x.x). -->
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-	</dict>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

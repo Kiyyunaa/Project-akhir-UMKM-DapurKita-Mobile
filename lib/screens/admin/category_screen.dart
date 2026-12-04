@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../models/category_model.dart';
 import '../../services/api_service.dart';
 import '../../utils/app_colors.dart';
@@ -37,21 +38,28 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
       if (!mounted) return;
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memuat kategori: $e'), backgroundColor: AppColors.error),
+        SnackBar(
+          content: Text('Gagal memuat kategori: $e'),
+          backgroundColor: AppColors.error,
+        ),
       );
     }
   }
 
   void _showCategoryDialog({CategoryModel? category}) {
     final nameController = TextEditingController(text: category?.name ?? '');
-    final descController = TextEditingController(text: category?.description ?? '');
+    final descController = TextEditingController(
+      text: category?.description ?? '',
+    );
     bool isSaving = false;
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: Text(
             category == null ? 'Tambah Kategori Baru' : 'Ubah Kategori',
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
@@ -105,11 +113,17 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
                             'description': descController.text.trim(),
                           });
                         } else {
-                          await ApiService.put('/api/categories/${category.id}', {
-                            'name': nama,
-                            'description': descController.text.trim(),
-                          });
+                          await ApiService.put(
+                            '/api/categories/${category.id}',
+                            {
+                              'name': nama,
+                              'description': descController.text.trim(),
+                            },
+                          );
                         }
+                        // Beri tahu homepage user (socket/local listener)
+                        // supaya filter kategori langsung ikut berubah.
+                        ApiService.notifyRealtime('category_changed');
                         if (ctx.mounted) Navigator.pop(ctx);
                         _fetchCategories();
                       } catch (e) {
@@ -117,13 +131,20 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
                         setDialogState(() => isSaving = false);
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Gagal: $e'), backgroundColor: AppColors.error),
+                            SnackBar(
+                              content: Text('Gagal: $e'),
+                              backgroundColor: AppColors.error,
+                            ),
                           );
                         }
                       }
                     },
               child: isSaving
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Text('Simpan'),
             ),
           ],
@@ -139,7 +160,10 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
         title: const Text('Hapus Kategori?'),
         content: Text('Kategori "${category.name}" akan dihapus permanen.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
@@ -152,12 +176,15 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
     if (confirm == true) {
       try {
         await ApiService.delete('/api/categories/${category.id}');
+        ApiService.notifyRealtime('category_changed');
         _fetchCategories();
       } catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Tidak dapat menghapus: Kategori mungkin masih memiliki produk.'),
+            content: Text(
+              'Tidak dapat menghapus: Kategori mungkin masih memiliki produk.',
+            ),
             backgroundColor: AppColors.error,
           ),
         );
@@ -172,14 +199,20 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
       appBar: AppBar(
         title: const Text(
           'Kelola Kategori',
-          style: TextStyle(color: AppColors.charcoal, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: AppColors.charcoal,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
         backgroundColor: AppColors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppColors.charcoal),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.forestGreen))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.forestGreen),
+            )
           : RefreshIndicator(
               onRefresh: _fetchCategories,
               color: AppColors.forestGreen,
@@ -205,7 +238,11 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
                                   color: AppColors.sageGreen,
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(Icons.category, color: AppColors.forestGreen, size: 20),
+                                child: const Icon(
+                                  Icons.category,
+                                  color: AppColors.forestGreen,
+                                  size: 20,
+                                ),
                               ),
                               const SizedBox(width: 14),
                               Expanded(
@@ -214,22 +251,38 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
                                   children: [
                                     Text(
                                       cat.name,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                      ),
                                     ),
-                                    if (cat.description != null && cat.description!.isNotEmpty)
+                                    if (cat.description != null &&
+                                        cat.description!.isNotEmpty)
                                       Text(
                                         cat.description!,
-                                        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textMuted,
+                                        ),
                                       ),
                                   ],
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.edit_outlined, color: AppColors.forestGreen, size: 20),
-                                onPressed: () => _showCategoryDialog(category: cat),
+                                icon: const Icon(
+                                  Icons.edit_outlined,
+                                  color: AppColors.forestGreen,
+                                  size: 20,
+                                ),
+                                onPressed: () =>
+                                    _showCategoryDialog(category: cat),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 20),
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  color: AppColors.error,
+                                  size: 20,
+                                ),
                                 onPressed: () => _deleteCategory(cat),
                               ),
                             ],
@@ -241,7 +294,10 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.forestGreen,
         icon: const Icon(Icons.add, color: AppColors.white),
-        label: const Text('Tambah Kategori', style: TextStyle(color: AppColors.white)),
+        label: const Text(
+          'Tambah Kategori',
+          style: TextStyle(color: AppColors.white),
+        ),
         onPressed: () => _showCategoryDialog(),
       ),
     );

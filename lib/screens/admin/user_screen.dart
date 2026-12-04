@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../models/user_model.dart';
 import '../../services/api_service.dart';
 import '../../utils/app_colors.dart';
@@ -128,7 +128,7 @@ class _AdminUserScreenState extends State<AdminUserScreen> {
                                             borderRadius: BorderRadius.circular(4),
                                           ),
                                           child: Text(
-                                            user.role.toUpperCase(),
+                                            user.isAdmin ? 'ADMIN' : 'PELANGGAN',
                                             style: TextStyle(
                                               fontSize: 9,
                                               fontWeight: FontWeight.bold,

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../services/cart_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/formatters.dart';
@@ -9,7 +10,10 @@ import 'checkout_screen.dart';
 class CartScreen extends StatelessWidget {
   final VoidCallback? onBrowseProducts;
 
-  const CartScreen({super.key, this.onBrowseProducts});
+  /// Dipanggil setelah checkout selesai dan user memilih "Lihat Pesanan".
+  final VoidCallback? onViewOrders;
+
+  const CartScreen({super.key, this.onBrowseProducts, this.onViewOrders});
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +29,11 @@ class CartScreen extends StatelessWidget {
             appBar: AppBar(
               title: const Text(
                 'Keranjang Belanja',
-                style: TextStyle(color: AppColors.charcoal, fontWeight: FontWeight.bold, fontSize: 18),
+                style: TextStyle(
+                  color: AppColors.charcoal,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
               ),
               backgroundColor: AppColors.white,
               elevation: 0,
@@ -51,13 +59,20 @@ class CartScreen extends StatelessWidget {
                     const SizedBox(height: 16),
                     const Text(
                       'Keranjang Masih Kosong',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.charcoal),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.charcoal,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     const Text(
                       'Yuk pilih sayuran segar dan lauk matang favorit Anda sekarang!',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                     const SizedBox(height: 24),
                     if (onBrowseProducts != null)
@@ -81,14 +96,21 @@ class CartScreen extends StatelessWidget {
           appBar: AppBar(
             title: const Text(
               'Keranjang Belanja',
-              style: TextStyle(color: AppColors.charcoal, fontWeight: FontWeight.bold, fontSize: 18),
+              style: TextStyle(
+                color: AppColors.charcoal,
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
             ),
             backgroundColor: AppColors.white,
             elevation: 0,
             actions: [
               TextButton(
                 onPressed: () => cart.clear(),
-                child: const Text('Hapus Semua', style: TextStyle(color: AppColors.error, fontSize: 13)),
+                child: const Text(
+                  'Hapus Semua',
+                  style: TextStyle(color: AppColors.error, fontSize: 13),
+                ),
               ),
             ],
           ),
@@ -120,13 +142,21 @@ class CartScreen extends StatelessWidget {
                         width: 70,
                         height: 70,
                         color: AppColors.sageGreen.withOpacity(0.3),
-                        child: item.product.imageUrl != null && item.product.imageUrl!.isNotEmpty
+                        child:
+                            item.product.imageUrl != null &&
+                                item.product.imageUrl!.isNotEmpty
                             ? Image.network(
                                 item.product.imageUrl!,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const Icon(Icons.restaurant, color: AppColors.forestGreen),
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.restaurant,
+                                  color: AppColors.forestGreen,
+                                ),
                               )
-                            : const Icon(Icons.restaurant, color: AppColors.forestGreen),
+                            : const Icon(
+                                Icons.restaurant,
+                                color: AppColors.forestGreen,
+                              ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -156,7 +186,10 @@ class CartScreen extends StatelessWidget {
                           const SizedBox(height: 6),
                           Text(
                             'Subtotal: ${Formatters.formatRupiah(item.subtotal)}',
-                            style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppColors.textMuted,
+                            ),
                           ),
                         ],
                       ),
@@ -166,15 +199,27 @@ class CartScreen extends StatelessWidget {
                     Row(
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.remove_circle_outline, color: AppColors.textMuted, size: 22),
-                          onPressed: () => cart.updateQuantity(item.product.id, -1),
+                          icon: const Icon(
+                            Icons.remove_circle_outline,
+                            color: AppColors.textMuted,
+                            size: 22,
+                          ),
+                          onPressed: () =>
+                              cart.updateQuantity(item.product.id, -1),
                         ),
                         Text(
                           '${item.quantity}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.add_circle_outline, color: AppColors.forestGreen, size: 22),
+                          icon: const Icon(
+                            Icons.add_circle_outline,
+                            color: AppColors.forestGreen,
+                            size: 22,
+                          ),
                           onPressed: item.quantity < item.product.stock
                               ? () => cart.updateQuantity(item.product.id, 1)
                               : null,
@@ -207,7 +252,10 @@ class CartScreen extends StatelessWidget {
                     children: [
                       const Text(
                         'Total Belanja:',
-                        style: TextStyle(fontSize: 14, color: AppColors.textMuted),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textMuted,
+                        ),
                       ),
                       Text(
                         Formatters.formatRupiah(cart.totalAmount),
@@ -223,11 +271,17 @@ class CartScreen extends StatelessWidget {
                   CustomButton(
                     text: 'Lanjut ke Pembayaran',
                     icon: Icons.payment,
-                    onPressed: () {
-                      Navigator.push(
+                    onPressed: () async {
+                      final lihatPesanan = await Navigator.push<bool>(
                         context,
-                        MaterialPageRoute(builder: (_) => const CheckoutScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const CheckoutScreen(),
+                        ),
                       );
+
+                      if (lihatPesanan == true) {
+                        onViewOrders?.call();
+                      }
                     },
                   ),
                 ],

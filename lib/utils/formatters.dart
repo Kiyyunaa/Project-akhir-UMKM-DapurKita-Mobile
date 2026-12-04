@@ -45,4 +45,23 @@ class Formatters {
       return date.toString();
     }
   }
+
+  /// Format lengkap waktu pesanan sesuai waktu lokal perangkat.
+  /// Contoh: Senin, 01 Desember 2026 14:30
+  ///
+  /// Backend mengirim `created_at` dalam UTC (berakhir dengan Z). Karena itu
+  /// harus dikonversi ke `toLocal()` supaya jamnya sama dengan jam sekarang
+  /// di perangkat user/admin.
+  static String formatOrderDateTime(dynamic date) {
+    if (date == null) return '-';
+    try {
+      final dt = date is DateTime ? date : DateTime.parse(date.toString());
+      return DateFormat(
+        'EEEE, dd MMMM yyyy HH:mm',
+        'id_ID',
+      ).format(dt.toLocal());
+    } catch (_) {
+      return date.toString();
+    }
+  }
 }

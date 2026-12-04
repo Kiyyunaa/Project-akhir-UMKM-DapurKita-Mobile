@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../services/auth_service.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
-import '../user/home_screen.dart';
+import 'login_screen.dart';
 
 /// Halaman Pendaftaran Akun Pelanggan Baru (Register)
 class RegisterScreen extends StatefulWidget {
@@ -39,26 +39,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final user = await AuthService().register(
+      final email = _emailController.text.trim();
+
+      await AuthService().register(
         name: _nameController.text,
-        email: _emailController.text,
+        email: email,
         password: _passwordController.text,
         phone: _phoneController.text.isNotEmpty ? _phoneController.text : null,
-        address: _addressController.text.isNotEmpty ? _addressController.text : null,
+        address: _addressController.text.isNotEmpty
+            ? _addressController.text
+            : null,
       );
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Pendaftaran berhasil! Selamat datang, ${user.name}'),
+        const SnackBar(
+          content: Text(
+            'Pendaftaran berhasil! Silakan masuk dengan akun Anda.',
+          ),
           backgroundColor: AppColors.forestGreen,
         ),
       );
 
+      // Register tidak langsung login. Kembali ke halaman Login dan email
+      // yang baru didaftarkan diisi otomatis agar lebih mudah.
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const UserHomeScreen()),
+        MaterialPageRoute(builder: (_) => LoginScreen(initialEmail: email)),
         (route) => false,
       );
     } catch (e) {
@@ -81,7 +89,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       appBar: AppBar(
         title: const Text(
           'Daftar Akun Baru',
-          style: TextStyle(color: AppColors.charcoal, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: AppColors.charcoal,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -142,7 +154,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           if (value == null || value.trim().isEmpty) {
                             return 'Email wajib diisi';
                           }
-                          if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value.trim())) {
+                          if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                              .hasMatch(value.trim())) {
                             return 'Format email tidak valid';
                           }
                           return null;
@@ -157,12 +170,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         obscureText: _obscurePassword,
                         suffixIcon: IconButton(
                           icon: Icon(
-                            _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                            _obscurePassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
                             color: AppColors.textMuted,
                             size: 20,
                           ),
                           onPressed: () {
-                            setState(() => _obscurePassword = !_obscurePassword);
+                            setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            );
                           },
                         ),
                         validator: (value) {

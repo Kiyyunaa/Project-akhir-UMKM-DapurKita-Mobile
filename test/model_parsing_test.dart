@@ -1,5 +1,5 @@
-import 'package:dapur_kita/models/order_model.dart';
-import 'package:dapur_kita/models/user_model.dart';
+import 'package:flutter_dapurkita/models/order_model.dart';
+import 'package:flutter_dapurkita/models/user_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -31,3 +31,4 @@ void main() {
     expect(order.paymentMethodDisplay, 'Dompet Digital');
   });
 }
+

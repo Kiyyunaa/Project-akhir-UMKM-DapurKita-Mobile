@@ -1,6 +1,8 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/user_model.dart';
 import 'api_service.dart';
 import 'cart_service.dart';
@@ -21,6 +23,9 @@ class AuthService extends ChangeNotifier {
 
   static const String _keyUserData = 'user_data_cache';
 
+  /// Dipanggil saat role/id berubah supaya socket bisa join room yang sesuai.
+  static void Function()? onProfileChanged;
+
   /// Inisialisasi membaca sesi login yang tersimpan
   Future<void> initialize() async {
     try {
@@ -31,8 +36,7 @@ class AuthService extends ChangeNotifier {
       if (token != null && userJson != null) {
         _currentUser = UserModel.fromJson(jsonDecode(userJson));
         notifyListeners();
-        // Segarkan profil di latar belakang
-        fetchProfile().catchError((_) => null);
+        // Profil disegarkan dulu oleh main.dart sebelum socket dan UI dijalankan.
       }
     } catch (_) {}
   }
@@ -40,28 +44,38 @@ class AuthService extends ChangeNotifier {
   /// 1. Masuk Akun (Login)
   Future<UserModel> login(String email, String password) async {
     _isLoading = true;
+    // Penanda 401 dari sesi/request sebelumnya harus dibersihkan sebelum
+    // mencoba login dengan akun lain.
+    ApiService.resetUnauthorized();
     notifyListeners();
 
     try {
+      // Jangan kirim token lama ke endpoint login. Token milik akun sebelumnya
+      // bisa membuat login akun lain gagal atau sesi baru tertimpa.
       final res = await ApiService.post('/api/auth/login', {
         'email': email.trim(),
         'password': password,
-      });
+      }, includeAuth: false);
 
       final token = res['token']?.toString();
       final userData = res['data'];
 
       if (token == null || userData == null) {
-        throw Exception('Respons login tidak valid dari server.');
+        throw Exception('Respons masuk tidak valid dari server.');
       }
 
       await ApiService.setToken(token);
       ApiService.resetUnauthorized();
       _currentUser = UserModel.fromJson(userData);
 
-      // Simpan cache profil user
+      // Keranjang tidak boleh diwariskan dari akun sebelumnya.
+      CartService().clear();
+
+      // Simpan cache profil user, lalu segarkan data terbaru dari server
+      // (alamat/telepon dipakai saat checkout).
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_keyUserData, jsonEncode(_currentUser!.toJson()));
+      await fetchProfile();
 
       return _currentUser!;
     } finally {
@@ -71,7 +85,10 @@ class AuthService extends ChangeNotifier {
   }
 
   /// 2. Daftar Akun Pelanggan (Register)
-  Future<UserModel> register({
+  ///
+  /// Register sengaja TIDAK menyimpan token/sesi. Setelah berhasil, user
+  /// harus masuk lewat halaman Login terlebih dahulu.
+  Future<void> register({
     required String name,
     required String email,
     required String password,
@@ -79,32 +96,28 @@ class AuthService extends ChangeNotifier {
     String? address,
   }) async {
     _isLoading = true;
+    ApiService.resetUnauthorized();
     notifyListeners();
 
     try {
       // Field opsional tidak boleh dikirim sebagai null (Zod backend menolak null).
-      final res = await ApiService.post('/api/auth/register', {
+      await ApiService.post('/api/auth/register', {
         'name': name.trim(),
         'email': email.trim(),
         'password': password,
         if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
-        if (address != null && address.trim().isNotEmpty) 'address': address.trim(),
-      });
+        if (address != null && address.trim().isNotEmpty)
+          'address': address.trim(),
+      }, includeAuth: false);
 
-      final token = res['token']?.toString();
-      final userData = res['data'];
+      // Pastikan tidak ada sesi/keranjang lama yang terbawa. Register bukan
+      // proses login, jadi state lokal dikembalikan ke kondisi bersih.
+      await ApiService.setToken(null);
+      _currentUser = null;
+      CartService().clear();
 
-      if (token != null && userData != null) {
-        await ApiService.setToken(token);
-        ApiService.resetUnauthorized();
-        _currentUser = UserModel.fromJson(userData);
-
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(_keyUserData, jsonEncode(_currentUser!.toJson()));
-        return _currentUser!;
-      }
-
-      throw Exception('Gagal mendapatkan data akun setelah pendaftaran.');
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_keyUserData);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -116,10 +129,16 @@ class AuthService extends ChangeNotifier {
     try {
       final res = await ApiService.get('/api/auth/profile');
       if (res['data'] != null) {
-        _currentUser = UserModel.fromJson(res['data']);
+        final penggunaBaru = UserModel.fromJson(res['data']);
+        final roleBerubah = _currentUser?.role != penggunaBaru.role;
+        final idBerubah = _currentUser?.id != penggunaBaru.id;
+
+        _currentUser = penggunaBaru;
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(_keyUserData, jsonEncode(_currentUser!.toJson()));
         notifyListeners();
+
+        if (roleBerubah || idBerubah) onProfileChanged?.call();
         return _currentUser;
       }
     } catch (_) {}
@@ -138,7 +157,8 @@ class AuthService extends ChangeNotifier {
     final res = await ApiService.put('/api/auth/profile', {
       if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
       if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
-      if (address != null && address.trim().isNotEmpty) 'address': address.trim(),
+      if (address != null && address.trim().isNotEmpty)
+        'address': address.trim(),
     });
 
     if (res['data'] != null) {

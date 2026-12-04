@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "DapurKita (Web :3000)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": [
+        "--web-hostname",
+        "localhost",
+        "--web-port",
+        "3000"
+      ]
+    },
+    {
+      "name": "DapurKita (Android/Desktop)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart"
+    }
+  ]
+}

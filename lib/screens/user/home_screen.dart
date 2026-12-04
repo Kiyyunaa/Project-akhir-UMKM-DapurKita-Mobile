@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
 import '../../models/category_model.dart';
 import '../../models/product_model.dart';
 import '../../services/api_service.dart';
@@ -12,9 +15,7 @@ import 'order_screen.dart';
 import 'product_detail_screen.dart';
 import 'profile_screen.dart';
 
-/// Halaman Beranda Utama Pelanggan (Katalog Menu, Keranjang, Pesanan, Profil)
 class UserHomeScreen extends StatefulWidget {
-  /// Dipakai notifikasi untuk langsung membuka tab Pesanan.
   final int initialIndex;
 
   const UserHomeScreen({super.key, this.initialIndex = 0});
@@ -26,93 +27,215 @@ class UserHomeScreen extends StatefulWidget {
 class _UserHomeScreenState extends State<UserHomeScreen> {
   int _currentIndex = 0;
 
-  // State untuk Tab Katalog
+  /// Dinaikkan setiap kali tab Pesanan dibuka supaya daftar pesanan selalu
+  /// diambil ulang, termasuk tepat setelah checkout berhasil.
+  int _ordersRefreshToken = 0;
+
   List<ProductModel> _products = [];
   List<CategoryModel> _categories = [];
+
   int? _selectedCategoryId;
   String _searchQuery = '';
+
   bool _isLoading = true;
   String? _errorMessage;
 
   final TextEditingController _searchController = TextEditingController();
 
+  Timer? _searchDebounce;
+
+  int _catalogRequestId = 0;
+
+  /// Fallback kalau backend belum mengirim event socket untuk kategori.
+  /// Tetap membuat filter kategori ikut berubah tanpa refresh manual.
+  Timer? _categoryRefreshTimer;
+
   @override
   void initState() {
     super.initState();
+
     _currentIndex = widget.initialIndex;
-    // Supaya ikon "hapus" langsung muncul saat user mengetik, bukan setelah submit.
+
     _searchController.addListener(() {
-      if (mounted) setState(() {});
+      if (mounted) {
+        setState(() {});
+      }
     });
+
     ApiService.addRealtimeListener(_onRealtime);
+
+    _categoryRefreshTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (mounted) _fetchCatalog(silent: true);
+    });
+
     _fetchCatalog();
   }
 
   void _onRealtime(String event) {
-    if (event == 'new_product') _fetchCatalog();
+    if (event == 'new_product' || event == 'stock_updated') {
+      _fetchCatalog(silent: true);
+      return;
+    }
+
+    if (event == 'category_changed' ||
+        event == 'new_category' ||
+        event == 'category_created' ||
+        event == 'category_updated' ||
+        event == 'category_deleted') {
+      _fetchCatalog(silent: true);
+    }
   }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _categoryRefreshTimer?.cancel();
+
     ApiService.removeRealtimeListener(_onRealtime);
+
     _searchController.dispose();
+
     super.dispose();
   }
 
-  Future<void> _fetchCatalog() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+  String _buildProductUrl() {
+    final params = <String>[];
+
+    if (_selectedCategoryId != null) {
+      params.add('category_id=$_selectedCategoryId');
+    }
+
+    final search = _searchQuery.trim();
+    if (search.isNotEmpty) {
+      params.add('search=${Uri.encodeComponent(search)}');
+    }
+
+    if (params.isEmpty) return '/api/products';
+    return '/api/products?${params.join('&')}';
+  }
+
+  /// `silent` dipakai untuk refresh realtime/timer supaya tidak memunculkan
+  /// loading indicator penuh saat data sedang diperbarui.
+  Future<void> _fetchCatalog({bool silent = false}) async {
+    final requestId = ++_catalogRequestId;
+
+    if (!mounted) return;
+
+    if (!silent) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
 
     try {
-      // Ambil kategori & produk secara bersamaan
-      final catFuture = ApiService.get('/api/categories');
+      final results = await Future.wait([
+        ApiService.get('/api/categories'),
+        ApiService.get(_buildProductUrl()),
+      ]);
 
-      String prodUrl = '/api/products';
-      List<String> queryParams = [];
-      if (_selectedCategoryId != null) {
-        queryParams.add('category_id=$_selectedCategoryId');
-      }
-      if (_searchQuery.trim().isNotEmpty) {
-        queryParams.add('search=${Uri.encodeComponent(_searchQuery.trim())}');
-      }
-      if (queryParams.isNotEmpty) {
-        prodUrl += '?${queryParams.join('&')}';
+      // Abaikan respons dari request yang sudah kedaluwarsa.
+      if (!mounted || requestId != _catalogRequestId) {
+        return;
       }
 
-      final prodFuture = ApiService.get(prodUrl);
-
-      final results = await Future.wait([catFuture, prodFuture]);
       final catData = results[0]['data'] as List? ?? [];
-      final prodData = results[1]['data'] as List? ?? [];
+      final categories = catData.map((c) => CategoryModel.fromJson(c)).toList();
+      final validIds = categories.map((c) => c.id).toSet();
 
-      if (!mounted) return;
+      // Kategori yang sedang dipilih bisa saja dihapus admin. Kalau sudah
+      // tidak ada, kembalikan filter ke "Semua" dan ambil ulang produknya.
+      final selectedBefore = _selectedCategoryId;
+      if (selectedBefore != null && !validIds.contains(selectedBefore)) {
+        _selectedCategoryId = null;
+      }
+
+      List prodData = results[1]['data'] as List? ?? [];
+      if (_selectedCategoryId != selectedBefore) {
+        final retry = await ApiService.get(_buildProductUrl());
+        if (!mounted || requestId != _catalogRequestId) {
+          return;
+        }
+        prodData = retry['data'] as List? ?? [];
+      }
+
       setState(() {
-        _categories = catData.map((c) => CategoryModel.fromJson(c)).toList();
+        _categories = categories;
         _products = prodData.map((p) => ProductModel.fromJson(p)).toList();
-        _isLoading = false;
+        if (!silent) _isLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = e.toString().replaceAll('Exception: ', '');
-        _isLoading = false;
-      });
+      if (!mounted || requestId != _catalogRequestId) {
+        return;
+      }
+
+      if (!silent) {
+        setState(() {
+          _errorMessage = e.toString().replaceAll('Exception: ', '');
+          _isLoading = false;
+        });
+      }
     }
   }
 
   void _onCategorySelected(int? categoryId) {
+    _searchDebounce?.cancel();
+
     setState(() {
       _selectedCategoryId = categoryId;
+      _searchQuery = _searchController.text.trim();
     });
+
     _fetchCatalog();
   }
 
-  void _onSearchSubmitted(String query) {
-    setState(() {
-      _searchQuery = query;
+  // Pencarian otomatis dengan debounce 400 ms.
+  void _onSearchChanged(String query) {
+    _searchDebounce?.cancel();
+
+    _searchDebounce = Timer(const Duration(milliseconds: 400), () {
+      if (!mounted) return;
+
+      final newQuery = query.trim();
+
+      if (_searchQuery == newQuery) {
+        return;
+      }
+
+      setState(() {
+        _searchQuery = newQuery;
+      });
+
+      _fetchCatalog();
     });
+  }
+
+  // Pencarian langsung ketika pengguna menekan Enter.
+  void _onSearchSubmitted(String query) {
+    _searchDebounce?.cancel();
+
+    final newQuery = query.trim();
+
+    if (_searchQuery == newQuery) {
+      return;
+    }
+
+    setState(() {
+      _searchQuery = newQuery;
+    });
+
+    _fetchCatalog();
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+
+    _searchController.clear();
+
+    setState(() {
+      _searchQuery = '';
+    });
+
     _fetchCatalog();
   }
 
@@ -127,7 +250,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
           color: AppColors.forestGreen,
           child: CustomScrollView(
             slivers: [
-              // Header Aplikasi & Salam Pelanggan
+              // Header Aplikasi
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
@@ -148,16 +271,24 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                           const SizedBox(height: 2),
                           const Text(
                             'Mau masak apa hari ini?',
-                            style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textMuted,
+                            ),
                           ),
                         ],
                       ),
                       IconButton(
-                        icon: const Icon(Icons.notifications_outlined, color: AppColors.forestGreen),
+                        icon: const Icon(
+                          Icons.notifications_outlined,
+                          color: AppColors.forestGreen,
+                        ),
                         onPressed: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+                            MaterialPageRoute(
+                              builder: (_) => const NotificationsScreen(),
+                            ),
                           );
                         },
                       ),
@@ -169,7 +300,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
               // Search Bar
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Container(
                     decoration: BoxDecoration(
                       color: AppColors.white,
@@ -185,29 +316,37 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                     child: TextField(
                       controller: _searchController,
                       textInputAction: TextInputAction.search,
+                      onChanged: _onSearchChanged,
                       onSubmitted: _onSearchSubmitted,
                       decoration: InputDecoration(
                         hintText: 'Cari sayuran atau lauk favorit...',
-                        hintStyle: const TextStyle(fontSize: 13, color: AppColors.textMuted),
-                        prefixIcon: const Icon(Icons.search, color: AppColors.forestGreen, size: 20),
+                        hintStyle: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textMuted,
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.search,
+                          color: AppColors.forestGreen,
+                          size: 20,
+                        ),
                         suffixIcon: _searchController.text.isNotEmpty
                             ? IconButton(
                                 icon: const Icon(Icons.clear, size: 18),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  _onSearchSubmitted('');
-                                },
+                                onPressed: _clearSearch,
                               )
                             : null,
                         border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
 
-              // Filter Kategori (Horizontal Chips)
+              // Filter Kategori
               SliverToBoxAdapter(
                 child: Container(
                   height: 52,
@@ -217,35 +356,44 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     children: [
                       Padding(
-                        padding: const EdgeInsets.only(right: 8.0),
+                        padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
                           label: const Text('Semua'),
                           selected: _selectedCategoryId == null,
                           selectedColor: AppColors.forestGreen,
                           labelStyle: TextStyle(
-                            color: _selectedCategoryId == null ? AppColors.white : AppColors.charcoal,
+                            color: _selectedCategoryId == null
+                                ? AppColors.white
+                                : AppColors.charcoal,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
                           backgroundColor: AppColors.white,
-                          onSelected: (_) => _onCategorySelected(null),
+                          onSelected: (_) {
+                            _onCategorySelected(null);
+                          },
                         ),
                       ),
                       ..._categories.map((cat) {
                         final isSelected = _selectedCategoryId == cat.id;
+
                         return Padding(
-                          padding: const EdgeInsets.only(right: 8.0),
+                          padding: const EdgeInsets.only(right: 8),
                           child: ChoiceChip(
                             label: Text(cat.name),
                             selected: isSelected,
                             selectedColor: AppColors.forestGreen,
                             labelStyle: TextStyle(
-                              color: isSelected ? AppColors.white : AppColors.charcoal,
+                              color: isSelected
+                                  ? AppColors.white
+                                  : AppColors.charcoal,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
                             backgroundColor: AppColors.white,
-                            onSelected: (_) => _onCategorySelected(cat.id),
+                            onSelected: (_) {
+                              _onCategorySelected(cat.id);
+                            },
                           ),
                         );
                       }),
@@ -254,7 +402,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                 ),
               ),
 
-              // Judul Bagian Menu
+              // Judul Menu
               const SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -269,33 +417,48 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                 ),
               ),
 
-              // Grid Produk
+              // Loading
               if (_isLoading)
                 const SliverFillRemaining(
-                  child: Center(child: CircularProgressIndicator(color: AppColors.forestGreen)),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.forestGreen,
+                    ),
+                  ),
                 )
+              // Error
               else if (_errorMessage != null)
                 SliverFillRemaining(
                   child: Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(24.0),
+                      padding: const EdgeInsets.all(24),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.wifi_off, size: 48, color: AppColors.error),
+                          const Icon(
+                            Icons.wifi_off,
+                            size: 48,
+                            color: AppColors.error,
+                          ),
                           const SizedBox(height: 12),
                           Text(_errorMessage!, textAlign: TextAlign.center),
                           const SizedBox(height: 16),
                           ElevatedButton(
-                            style: ElevatedButton.styleFrom(backgroundColor: AppColors.forestGreen),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.forestGreen,
+                            ),
                             onPressed: _fetchCatalog,
-                            child: const Text('Muat Ulang', style: TextStyle(color: Colors.white)),
+                            child: const Text(
+                              'Muat Ulang',
+                              style: TextStyle(color: Colors.white),
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ),
                 )
+              // Produk Kosong
               else if (_products.isEmpty)
                 const SliverFillRemaining(
                   child: Center(
@@ -305,43 +468,51 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                     ),
                   ),
                 )
+              // Grid Produk
               else
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                   sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 14,
-                      crossAxisSpacing: 14,
-                      childAspectRatio: 0.72,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final product = _products[index];
-                        return ProductCard(
-                          product: product,
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => ProductDetailScreen(product: product),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 14,
+                          crossAxisSpacing: 14,
+                          childAspectRatio: 0.72,
+                        ),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final product = _products[index];
+
+                      return ProductCard(
+                        product: product,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  ProductDetailScreen(product: product),
+                            ),
+                          ).then((_) {
+                            if (mounted) {
+                              _fetchCatalog();
+                            }
+                          });
+                        },
+                        onAddToCart: () {
+                          CartService().addToCart(product);
+
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                '${product.name} dimasukkan ke keranjang.',
                               ),
-                            ).then((_) => _fetchCatalog());
-                          },
-                          onAddToCart: () {
-                            CartService().addToCart(product);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('${product.name} dimasukkan ke keranjang.'),
-                                backgroundColor: AppColors.forestGreen,
-                                duration: const Duration(seconds: 1),
-                              ),
-                            );
-                          },
-                        );
-                      },
-                      childCount: _products.length,
-                    ),
+                              backgroundColor: AppColors.forestGreen,
+                              duration: const Duration(seconds: 1),
+                            ),
+                          );
+                        },
+                      );
+                    }, childCount: _products.length),
                   ),
                 ),
             ],
@@ -358,8 +529,20 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
         index: _currentIndex,
         children: [
           _buildCatalogTab(),
-          CartScreen(onBrowseProducts: () => setState(() => _currentIndex = 0)),
-          const UserOrderScreen(),
+          CartScreen(
+            onBrowseProducts: () {
+              setState(() {
+                _currentIndex = 0;
+              });
+            },
+            onViewOrders: () {
+              setState(() {
+                _ordersRefreshToken++;
+                _currentIndex = 2;
+              });
+            },
+          ),
+          UserOrderScreen(refreshToken: _ordersRefreshToken),
           const ProfileScreen(),
         ],
       ),
@@ -370,7 +553,18 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
 
           return BottomNavigationBar(
             currentIndex: _currentIndex,
-            onTap: (index) => setState(() => _currentIndex = index),
+            onTap: (index) {
+              setState(() {
+                _currentIndex = index;
+                if (index == 2) {
+                  _ordersRefreshToken++;
+                }
+              });
+
+              if (index == 0) {
+                _fetchCatalog();
+              }
+            },
             selectedItemColor: AppColors.forestGreen,
             unselectedItemColor: AppColors.textMuted,
             backgroundColor: AppColors.white,

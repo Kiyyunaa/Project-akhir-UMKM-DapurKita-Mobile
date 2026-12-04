@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../services/auth_service.dart';
 import '../../services/socket_service.dart';
 import '../../utils/app_colors.dart';
@@ -8,7 +9,6 @@ import '../../widgets/custom_text_field.dart';
 import '../admin/dashboard_screen.dart';
 import '../user/home_screen.dart';
 import 'register_screen.dart';
-import 'server_config_dialog.dart';
 
 // Kredensial demo tidak ditulis di source. Isi lewat --dart-define bila dibutuhkan,
 // sehingga tidak ikut terkompilasi di APK/IPA release.
@@ -17,7 +17,10 @@ const String _demoAdminPassword = String.fromEnvironment('ADMIN_DEMO_PASSWORD');
 
 /// Halaman Masuk Akun (Login) untuk User dan Admin
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  /// Email yang sudah diisi sebelumnya (misalnya setelah register).
+  final String? initialEmail;
+
+  const LoginScreen({super.key, this.initialEmail});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -29,6 +32,14 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialEmail != null && widget.initialEmail!.isNotEmpty) {
+      _emailController.text = widget.initialEmail!;
+    }
+  }
 
   @override
   void dispose() {
@@ -47,19 +58,21 @@ class _LoginScreenState extends State<LoginScreen> {
         _emailController.text,
         _passwordController.text,
       );
+      // login() sudah menyegarkan profil; pakai data terbaru bila tersedia.
+      final currentUser = AuthService().currentUser ?? user;
 
       await SocketService.connect();
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Selamat datang, ${user.name}!'),
+          content: Text('Selamat datang, ${currentUser.name}!'),
           backgroundColor: AppColors.forestGreen,
         ),
       );
 
       // Navigasi sesuai role (User / Admin)
-      if (user.isAdmin) {
+      if (currentUser.isAdmin) {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => const AdminDashboardScreen()),
@@ -87,21 +100,13 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.warmCream,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: [
-          IconButton(
-            tooltip: 'Setup IP Server',
-            icon: const Icon(Icons.settings_ethernet, color: AppColors.forestGreen),
-            onPressed: () => ServerConfigDialog.show(context),
-          ),
-        ],
-      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24.0,
+              vertical: 16.0,
+            ),
             child: Form(
               key: _formKey,
               child: Column(
@@ -177,7 +182,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             if (value == null || value.trim().isEmpty) {
                               return 'Email wajib diisi';
                             }
-                            if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value.trim())) {
+                            if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                .hasMatch(value.trim())) {
                               return 'Format email tidak valid';
                             }
                             return null;
@@ -192,12 +198,16 @@ class _LoginScreenState extends State<LoginScreen> {
                           obscureText: _obscurePassword,
                           suffixIcon: IconButton(
                             icon: Icon(
-                              _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                              _obscurePassword
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
                               color: AppColors.textMuted,
                               size: 20,
                             ),
                             onPressed: () {
-                              setState(() => _obscurePassword = !_obscurePassword);
+                              setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              );
                             },
                           ),
                           validator: (value) {
@@ -226,13 +236,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       const Text(
                         'Belum memiliki akun? ',
-                        style: TextStyle(color: AppColors.charcoal, fontSize: 13),
+                        style: TextStyle(
+                          color: AppColors.charcoal,
+                          fontSize: 13,
+                        ),
                       ),
                       GestureDetector(
                         onTap: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                            MaterialPageRoute(
+                              builder: (_) => const RegisterScreen(),
+                            ),
                           );
                         },
                         child: const Text(
@@ -251,14 +266,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Tombol cepat hanya untuk pengujian (debug). Di rilis,
                   // kredensial admin tidak boleh tersedia di aplikasi.
-                  if (kDebugMode && _demoAdminEmail.isNotEmpty && _demoAdminPassword.isNotEmpty)
+                  if (kDebugMode &&
+                      _demoAdminEmail.isNotEmpty &&
+                      _demoAdminPassword.isNotEmpty)
                     Center(
                       child: TextButton.icon(
                         style: TextButton.styleFrom(
                           foregroundColor: AppColors.textMuted,
                         ),
                         icon: const Icon(Icons.flash_on, size: 16),
-                        label: const Text('Isi Akun Admin Otomatis', style: TextStyle(fontSize: 12)),
+                        label: const Text(
+                          'Isi Akun Admin Otomatis',
+                          style: TextStyle(fontSize: 12),
+                        ),
                         onPressed: () {
                           _emailController.text = _demoAdminEmail;
                           _passwordController.text = _demoAdminPassword;

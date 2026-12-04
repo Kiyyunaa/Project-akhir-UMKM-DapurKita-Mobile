@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/socket_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/formatters.dart';
 import '../auth/login_screen.dart';
-import '../auth/server_config_dialog.dart';
 import '../notifications_screen.dart';
 import 'category_screen.dart';
 import 'expense_screen.dart';
@@ -31,7 +31,29 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   @override
   void initState() {
     super.initState();
+    ApiService.addRealtimeListener(_onRealtime);
     _fetchDashboardData();
+  }
+
+  @override
+  void dispose() {
+    ApiService.removeRealtimeListener(_onRealtime);
+    super.dispose();
+  }
+
+  /// Dashboard ikut berubah secara realtime saat ada data yang memengaruhi
+  /// ringkasan: pengeluaran, pesanan, pembayaran, produk, dll.
+  void _onRealtime(String event) {
+    const events = <String>{
+      'expense_updated',
+      'new_expense',
+      'new_order',
+      'order_status_updated',
+      'payment_verified',
+      'new_product',
+      'product_updated',
+    };
+    if (events.contains(event)) _fetchDashboardData();
   }
 
   Future<void> _fetchDashboardData() async {
@@ -41,7 +63,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     });
     try {
       final analyticsFuture = ApiService.get('/api/dashboard/analytics');
-      final chartFuture = ApiService.get('/api/dashboard/chart?type=$_chartType');
+      final chartFuture = ApiService.get(
+        '/api/dashboard/chart?type=$_chartType',
+      );
 
       final results = await Future.wait([analyticsFuture, chartFuture]);
       final analyticsData = results[0]['data'];
@@ -69,7 +93,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         title: const Text('Keluar Akun Admin?'),
         content: const Text('Apakah Anda yakin ingin keluar dari panel admin?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
@@ -102,7 +129,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             SizedBox(width: 8),
             Text(
               'Panel Penjual DapurKita',
-              style: TextStyle(color: AppColors.charcoal, fontWeight: FontWeight.bold, fontSize: 17),
+              style: TextStyle(
+                color: AppColors.charcoal,
+                fontWeight: FontWeight.bold,
+                fontSize: 17,
+              ),
             ),
           ],
         ),
@@ -110,13 +141,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         elevation: 0,
         actions: [
           IconButton(
-            tooltip: 'Setup IP Server',
-            icon: const Icon(Icons.settings_ethernet, color: AppColors.forestGreen),
-            onPressed: () => ServerConfigDialog.show(context),
-          ),
-          IconButton(
             tooltip: 'Notifikasi',
-            icon: const Icon(Icons.notifications_outlined, color: AppColors.charcoal),
+            icon: const Icon(
+              Icons.notifications_outlined,
+              color: AppColors.charcoal,
+            ),
             onPressed: () {
               Navigator.push(
                 context,
@@ -132,28 +161,39 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.forestGreen))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.forestGreen),
+            )
           : _errorMessage != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.wifi_off, size: 48, color: AppColors.error),
-                        const SizedBox(height: 12),
-                        Text(_errorMessage!, textAlign: TextAlign.center),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.forestGreen),
-                          onPressed: _fetchDashboardData,
-                          child: const Text('Coba Lagi', style: TextStyle(color: Colors.white)),
-                        ),
-                      ],
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.wifi_off,
+                      size: 48,
+                      color: AppColors.error,
                     ),
-                  ),
-                )
-              : RefreshIndicator(
+                    const SizedBox(height: 12),
+                    Text(_errorMessage!, textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.forestGreen,
+                      ),
+                      onPressed: _fetchDashboardData,
+                      child: const Text(
+                        'Coba Lagi',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : RefreshIndicator(
               onRefresh: _fetchDashboardData,
               color: AppColors.forestGreen,
               child: SingleChildScrollView(
@@ -164,7 +204,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     // Kartu Ringkasan Utama
                     const Text(
                       'Ringkasan Keuangan UMKM',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.charcoal),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.charcoal,
+                      ),
                     ),
                     const SizedBox(height: 12),
 
@@ -179,25 +223,33 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       children: [
                         _metricCard(
                           title: 'Omset Penjualan',
-                          value: Formatters.formatRupiah(_summary?['gross_revenue'] ?? 0),
+                          value: Formatters.formatRupiah(
+                            _summary?['gross_revenue'] ?? 0,
+                          ),
                           icon: Icons.payments_outlined,
                           color: AppColors.forestGreen,
                         ),
                         _metricCard(
                           title: 'Laba Bersih',
-                          value: Formatters.formatRupiah(_summary?['net_profit'] ?? 0),
+                          value: Formatters.formatRupiah(
+                            _summary?['net_profit'] ?? 0,
+                          ),
                           icon: Icons.trending_up,
                           color: AppColors.success,
                         ),
                         _metricCard(
                           title: 'Total Modal (HPP)',
-                          value: Formatters.formatRupiah(_summary?['total_cogs'] ?? 0),
+                          value: Formatters.formatRupiah(
+                            _summary?['total_cogs'] ?? 0,
+                          ),
                           icon: Icons.inventory_2_outlined,
                           color: AppColors.mutedOrange,
                         ),
                         _metricCard(
                           title: 'Biaya Operasional',
-                          value: Formatters.formatRupiah(_summary?['total_operational_expenses'] ?? 0),
+                          value: Formatters.formatRupiah(
+                            _summary?['total_operational_expenses'] ?? 0,
+                          ),
                           icon: Icons.money_off,
                           color: AppColors.error,
                         ),
@@ -216,21 +268,35 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.shopping_bag_outlined, color: AppColors.forestGreen, size: 20),
+                              const Icon(
+                                Icons.shopping_bag_outlined,
+                                color: AppColors.forestGreen,
+                                size: 20,
+                              ),
                               const SizedBox(width: 8),
                               Text(
                                 'Pesanan: ${_summary?['total_orders'] ?? 0}',
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
                               ),
                             ],
                           ),
                           Row(
                             children: [
-                              const Icon(Icons.attach_money, color: AppColors.forestGreen, size: 20),
+                              const Icon(
+                                Icons.attach_money,
+                                color: AppColors.forestGreen,
+                                size: 20,
+                              ),
                               const SizedBox(width: 4),
                               Text(
                                 'Laba Kotor: ${Formatters.formatRupiah(_summary?['gross_profit'] ?? 0)}',
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
                               ),
                             ],
                           ),
@@ -246,15 +312,26 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       children: [
                         const Text(
                           'Grafik Tren Penjualan',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.charcoal),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.charcoal,
+                          ),
                         ),
                         Row(
                           children: [
                             ChoiceChip(
-                              label: const Text('Harian', style: TextStyle(fontSize: 11)),
+                              label: const Text(
+                                'Harian',
+                                style: TextStyle(fontSize: 11),
+                              ),
                               selected: _chartType == 'daily',
                               selectedColor: AppColors.forestGreen,
-                              labelStyle: TextStyle(color: _chartType == 'daily' ? Colors.white : AppColors.charcoal),
+                              labelStyle: TextStyle(
+                                color: _chartType == 'daily'
+                                    ? Colors.white
+                                    : AppColors.charcoal,
+                              ),
                               onSelected: (_) {
                                 setState(() => _chartType = 'daily');
                                 _fetchDashboardData();
@@ -262,10 +339,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                             ),
                             const SizedBox(width: 6),
                             ChoiceChip(
-                              label: const Text('Bulanan', style: TextStyle(fontSize: 11)),
+                              label: const Text(
+                                'Bulanan',
+                                style: TextStyle(fontSize: 11),
+                              ),
                               selected: _chartType == 'monthly',
                               selectedColor: AppColors.forestGreen,
-                              labelStyle: TextStyle(color: _chartType == 'monthly' ? Colors.white : AppColors.charcoal),
+                              labelStyle: TextStyle(
+                                color: _chartType == 'monthly'
+                                    ? Colors.white
+                                    : AppColors.charcoal,
+                              ),
                               onSelected: (_) {
                                 setState(() => _chartType = 'monthly');
                                 _fetchDashboardData();
@@ -288,62 +372,90 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           ? const Center(
                               child: Padding(
                                 padding: EdgeInsets.all(24.0),
-                                child: Text('Belum ada transaksi pada periode ini.'),
+                                child: Text(
+                                  'Belum ada transaksi pada periode ini.',
+                                ),
                               ),
                             )
                           : Column(
                               children: [
                                 // Backend mengirim data tertua -> terbaru, jadi ambil 7 terakhir.
                                 ...(_chartData.length > 7
-                                        ? _chartData.sublist(_chartData.length - 7)
+                                        ? _chartData.sublist(
+                                            _chartData.length - 7,
+                                          )
                                         : _chartData)
                                     .map((c) {
-                                  final double rev = (c['revenue'] as num?)?.toDouble() ?? 0.0;
-                                  final String period = c['period']?.toString() ?? '';
+                                      final double rev =
+                                          (c['revenue'] as num?)?.toDouble() ??
+                                          0.0;
+                                      final String period =
+                                          c['period']?.toString() ?? '';
 
-                                  return Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 6.0),
-                                    child: Row(
-                                      children: [
-                                        SizedBox(
-                                          width: 80,
-                                          child: Text(
-                                            period,
-                                            style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
-                                          ),
+                                      return Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 6.0,
                                         ),
-                                        Expanded(
-                                          child: Stack(
-                                            children: [
-                                              Container(
-                                                height: 14,
-                                                decoration: BoxDecoration(
-                                                  color: AppColors.sageGreen.withOpacity(0.4),
-                                                  borderRadius: BorderRadius.circular(7),
+                                        child: Row(
+                                          children: [
+                                            SizedBox(
+                                              width: 80,
+                                              child: Text(
+                                                period,
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  color: AppColors.textMuted,
                                                 ),
                                               ),
-                                              FractionallySizedBox(
-                                                widthFactor: rev > 0 ? (rev / 500000).clamp(0.05, 1.0) : 0.0,
-                                                child: Container(
-                                                  height: 14,
-                                                  decoration: BoxDecoration(
-                                                    color: AppColors.forestGreen,
-                                                    borderRadius: BorderRadius.circular(7),
+                                            ),
+                                            Expanded(
+                                              child: Stack(
+                                                children: [
+                                                  Container(
+                                                    height: 14,
+                                                    decoration: BoxDecoration(
+                                                      color: AppColors.sageGreen
+                                                          .withOpacity(0.4),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            7,
+                                                          ),
+                                                    ),
                                                   ),
-                                                ),
+                                                  FractionallySizedBox(
+                                                    widthFactor: rev > 0
+                                                        ? (rev / 500000).clamp(
+                                                            0.05,
+                                                            1.0,
+                                                          )
+                                                        : 0.0,
+                                                    child: Container(
+                                                      height: 14,
+                                                      decoration: BoxDecoration(
+                                                        color: AppColors
+                                                            .forestGreen,
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              7,
+                                                            ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
-                                            ],
-                                          ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              Formatters.formatRupiah(rev),
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          Formatters.formatRupiah(rev),
-                                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }),
+                                      );
+                                    }),
                               ],
                             ),
                     ),
@@ -353,7 +465,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     // Menu Manajemen
                     const Text(
                       'Menu Manajemen Toko',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.charcoal),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.charcoal,
+                      ),
                     ),
                     const SizedBox(height: 12),
 
@@ -372,7 +488,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           onTap: () {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (_) => const AdminProductScreen()),
+                              MaterialPageRoute(
+                                builder: (_) => const AdminProductScreen(),
+                              ),
                             );
                           },
                         ),
@@ -384,7 +502,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           onTap: () {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (_) => const AdminOrderScreen()),
+                              MaterialPageRoute(
+                                builder: (_) => const AdminOrderScreen(),
+                              ),
                             );
                           },
                         ),
@@ -396,7 +516,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           onTap: () {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (_) => const AdminCategoryScreen()),
+                              MaterialPageRoute(
+                                builder: (_) => const AdminCategoryScreen(),
+                              ),
                             );
                           },
                         ),
@@ -405,11 +527,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           subtitle: 'Bensin, kemasan, dsb.',
                           icon: Icons.account_balance_wallet,
                           color: AppColors.error,
-                          onTap: () {
-                            Navigator.push(
+                          onTap: () async {
+                            await Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (_) => const AdminExpenseScreen()),
+                              MaterialPageRoute(
+                                builder: (_) => const AdminExpenseScreen(),
+                              ),
                             );
+                            // Pastikan angka dashboard sinkron walau event
+                            // realtime tidak sempat diterima.
+                            if (mounted) _fetchDashboardData();
                           },
                         ),
                         _managementCard(
@@ -420,16 +547,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           onTap: () {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (_) => const AdminUserScreen()),
+                              MaterialPageRoute(
+                                builder: (_) => const AdminUserScreen(),
+                              ),
                             );
                           },
-                        ),
-                        _managementCard(
-                          title: 'Setup IP HP',
-                          subtitle: 'Ganti alamat IP server',
-                          icon: Icons.settings_ethernet,
-                          color: Colors.indigo,
-                          onTap: () => ServerConfigDialog.show(context),
                         ),
                       ],
                     ),
@@ -460,7 +582,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(title, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textMuted,
+                ),
+              ),
               Icon(icon, color: color, size: 18),
             ],
           ),
@@ -508,7 +636,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             const SizedBox(height: 10),
             Text(
               title,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.charcoal),
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: AppColors.charcoal,
+              ),
             ),
             const SizedBox(height: 2),
             Text(

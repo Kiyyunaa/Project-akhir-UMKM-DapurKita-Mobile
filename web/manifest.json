@@ -1,11 +1,11 @@
 {
-    "name": "dapur_kita",
-    "short_name": "dapur_kita",
+    "name": "DapurKita",
+    "short_name": "DapurKita",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Aplikasi pemesanan sayuran segar dan lauk matang DapurKita.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.dapur_kita"
+    namespace = "com.example.flutter_dapurkita"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.dapur_kita"
+        applicationId = "com.example.flutter_dapurkita"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

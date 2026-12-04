@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "dapur_kita" "\0"
+            VALUE "FileDescription", "flutter_dapurkita" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "dapur_kita" "\0"
+            VALUE "InternalName", "flutter_dapurkita" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "dapur_kita.exe" "\0"
-            VALUE "ProductName", "dapur_kita" "\0"
+            VALUE "OriginalFilename", "flutter_dapurkita.exe" "\0"
+            VALUE "ProductName", "flutter_dapurkita" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

@@ -1,5 +1,5 @@
-import 'package:dapur_kita/models/product_model.dart';
-import 'package:dapur_kita/services/cart_service.dart';
+import 'package:flutter_dapurkita/models/product_model.dart';
+import 'package:flutter_dapurkita/services/cart_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -29,3 +29,4 @@ void main() {
     cart.clear();
   });
 }
+
